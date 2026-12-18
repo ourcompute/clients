@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OURCOMPUTE — node</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#000;--ink:#fff;--gray:#999;--dim:#666;--line:#222;--mono:'IBM Plex Mono',ui-monospace,monospace;--sans:'Archivo',sans-serif;--fill:#111}
+
+  :root[data-theme="light"]{--bg:#faf9f6;--ink:#151515;--gray:#666;--dim:#999;--line:#ddd;--fill:#f0eee9}
+  .tbtn{background:none;border:none;color:var(--dim);font:inherit;font-size:13px;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;cursor:pointer}.tbtn::after{content:"☀"}[data-theme="dark"] .tbtn::after{content:"☾"}
+  .tbtn:hover{color:var(--ink)}
+  *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{font-family:var(--mono);font-size:13px;line-height:1.5;min-height:100vh}
+  .wrap{max-width:460px;margin:0 auto;padding:28px 24px 40px}
+  .top{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between}
+  .top b{color:var(--ink);font-weight:500}
+  .power{display:block;margin:56px auto 18px;width:132px;height:132px;border-radius:50%;border:1px solid var(--line);background:#0a0a0a;cursor:pointer;transition:all .25s;display:flex;align-items:center;justify-content:center}
+  .power svg{width:44px;height:44px;stroke:var(--dim);fill:none;stroke-width:2.2;transition:all .25s}
+  .power:hover{border-color:#444}
+  .power.on{background:var(--ink);border-color:var(--ink);box-shadow:0 0 60px rgba(255,255,255,.12)}
+  .power.on svg{stroke:var(--bg)}
+  .status{text-align:center;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--gray);min-height:16px}
+  .status b{color:var(--ink);font-weight:500}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:44px}
+  .card{border:1px solid var(--line);padding:14px 16px}
+  .card .l{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+  .card .v{font-family:var(--sans);font-weight:500;font-size:20px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .v small{font-family:var(--mono);font-weight:400;font-size:11px;color:var(--gray)}
+  .alloc{margin-top:32px;border:1px solid var(--line);padding:16px}
+  .alloc .l{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-bottom:12px}
+  .alloc input[type=range]{width:100%;accent-color:var(--ink)}
+  .alloc .now{display:flex;justify-content:space-between;font-size:11px;color:var(--gray);margin-top:8px}
+  .alloc .now b{color:var(--ink);font-weight:500}
+  .foot{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+  .foot a{color:var(--dim);text-decoration:none;cursor:pointer}
+  .foot a:hover{color:var(--ink)}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--dim);vertical-align:1px;margin-right:6px}
+  .dot.on{background:var(--ink)}
+  form{display:grid;gap:12px;margin-top:64px}
+  input[type=text],input[type=password]{background:var(--bg);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:14px;padding:12px 14px;width:100%}
+  input:focus{outline:none;border-color:var(--ink)}
+  .btn{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;padding:13px 22px;cursor:pointer;border:1px solid var(--ink);background:transparent;color:var(--ink)}
+  .btn:hover{background:var(--ink);color:var(--bg)}
+  .hint{font-size:11px;color:var(--dim);text-align:center;margin-top:14px}
+  .hint a{color:var(--gray)}
+  .hide{display:none}
+</style>
+</head>
+<body><div class="wrap">
+  <div class="top"><span>OURCOMPUTE <span style="color:var(--dim)">//</span> <b>NODE</b></span><span id="plat"></span> <button class="tbtn" onclick="ttheme()" aria-label="toggle theme"></button></div>
+
+  <div id="login" class="hide">
+    <form onsubmit="return doLogin(event)">
+      <input type="text" id="h" placeholder="handle" autocomplete="off">
+      <input type="password" id="p" placeholder="passphrase" autocomplete="off">
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-size:11px;color:var(--dim);margin:2px 0 10px"><input type="checkbox" id="tos" style="width:auto;accent-color:currentColor"><span>I agree to the <a href="https://ourcompute.org/terms/" target="_blank">Terms of Service</a> and <a href="https://ourcompute.org/privacy/" target="_blank">Privacy Policy</a></span></label>
+      <button class="btn" type="submit">Enter</button>
+      <p class="hint">no account? same form — it signs you up. no email, no name.</p>
+    </form>
+  </div>
+
+  <div id="dash" class="hide">
+    <button class="power" id="power" onclick="toggle()" title="offer this machine to the network">
+      <svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
+    </button>
+    <div class="status" id="status">not contributing</div>
+    <div class="grid">
+      <div class="card"><div class="l">model</div><div class="v" id="model">—</div></div>
+      <div class="card"><div class="l">tokens contributed</div><div class="v" id="tokens">0</div></div>
+      <div class="card"><div class="l">uptime</div><div class="v" id="uptime">—</div></div>
+      <div class="card"><div class="l">last task</div><div class="v" id="lasttask">—</div></div>
+      <div class="card"><div class="l">peers</div><div class="v" id="peers">0</div></div>
+      <div class="card"><div class="l">engines</div><div class="v" id="ollama"><span class="dot" id="odot"></span><small>—</small></div></div>
+    </div>
+    <div class="alloc" id="allocbox">
+      <div class="l">memory allocated to the network</div>
+      <input type="range" id="alloc" min="8" max="64" step="4" onchange="allocate()">
+      <div class="now"><span>min 8 GB</span><span>now: <b id="allocv">—</b></span></div>
+    </div>
+    <div class="foot"><span id="handle"></span><a onclick="logout()">sign out</a></div>
+  </div>
+</div>
+<script>
+let S={};
+const $=id=>document.getElementById(id);
+async function state(){try{const c=new AbortController();const t=setTimeout(()=>c.abort(),2500);S=await fetch('/local/state',{signal:c.signal}).then(r=>r.json());clearTimeout(t)}catch(e){}}
+function fmtUptime(s){if(!s)return'—';const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h '+m+'m':m+'m'}
+function fmtN(n){return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'K':String(n||0)}
+function render(){
+  $('plat').textContent=S.platform||'';
+  if(!S.logged_in){$('login').classList.remove('hide');$('dash').classList.add('hide');return}
+  $('login').classList.add('hide');$('dash').classList.remove('hide');
+  const on=!!S.on;
+  $('power').classList.toggle('on',on);
+  $('status').innerHTML=S.pulling?'pulling <b>'+S.pulling+'</b>…':(on?'<b>contributing</b>':'not contributing');
+  $('model').innerHTML=(S.model||'—')+(S.runtime?' <small>'+S.runtime+'</small>':'');
+  $('tokens').textContent=fmtN(S.tokens);
+  $('uptime').textContent=on?fmtUptime(S.uptime_s):'—';
+  $('lasttask').innerHTML=S.last_task?S.last_task+' <small>'+(S.last_tok_s?Math.round(S.last_tok_s)+' tok/s':'')+'</small>':'—';
+  $('peers').textContent=S.peers||0;
+  $('ollama').innerHTML='<span class="dot'+(S.ollama?' on':'')+'"></span><small>ollama '+(S.ollama?(S.model_pulled||S.pulled?'running · model ready':'running'):'<a href="https://ollama.com/download" style="color:var(--gray)">not running — install</a>')+'</small>'+(S.strata_bundled?'<br><span class="dot'+(S.strata_up?' on':'')+'"></span><small>strata '+(S.strata_up?'running':'not set up — run strata-setup')+'</small>':'');
+  $('allocbox').style.display=S.apple_silicon?'':'none';
+  if(S.apple_silicon){const mx=Math.min(64,S.total_ram_gb||64);if(+$('alloc').max!==mx)$('alloc').max=mx;$('alloc').value=Math.min(+$('alloc').value,mx);}
+  if(S.apple_silicon&&S.alloc_gb){$('alloc').value=S.alloc_gb;$('allocv').textContent=S.alloc_gb+' GB → '+(S.model||'?')}
+  $('handle').innerHTML='<b style="color:var(--ink);font-weight:500">'+(S.handle||'')+'</b>';
+}
+async function toggle(){await fetch('/local/toggle',{method:'POST',body:JSON.stringify({on:!S.on})});await state();render()}
+async function allocate(){await fetch('/local/allocate',{method:'POST',body:JSON.stringify({gb:+$('alloc').value})});await state();render()}
+async function doLogin(e){e.preventDefault();
+  if(!$('tos').checked){alert('please tick the box — you must agree to the Terms and Privacy Policy');return false}
+  await fetch('/local/login',{method:'POST',body:JSON.stringify({handle:$('h').value,passphrase:$('p').value})}).then(r=>{if(!r.ok)throw 0});
+  $('h').value='';$('p').value='';await state();render();return false}
+async function logout(){await fetch('/local/logout',{method:'POST'});await state();render()}
+(async()=>{await state();render();setInterval(async()=>{await state();render()},3000)})();
+</script>
+<script>
+(function(){var t=localStorage.getItem('ourcompute_theme')||'light';document.documentElement.setAttribute('data-theme',t)})();
+function ttheme(){var t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',t);localStorage.setItem('ourcompute_theme',t)}
+</script>
+</body>
+</html>

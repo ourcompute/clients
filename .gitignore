@@ -1,0 +1,12 @@
+# secrets
+.github_password.txt
+
+# build artifacts (compiled node binaries)
+client/freeai-node*
+client/ourcompute-node*
+
+# vendored runtime (bundled at build time; too large for GitHub without LFS)
+client/strata/
+
+# tool binaries
+bin/
