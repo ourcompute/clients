@@ -542,25 +542,86 @@ var downloadGB = map[string]int{
 	"gsq-rco-q6_k_xl": 70, "gsq-rco-q8_0": 70,
 }
 
-// modelsDirGuess: where the bundled setup keeps its models — the data folder
-// next to the tree, or the common per-user locations.
-func modelsDirGuess() string {
-	home, _ := os.UserHomeDir()
-	cands := []string{filepath.Join(strataDir(), "data")}
-	if home != "" {
+// strataSettingsDataDir: the data folder Strata's own settings point at —
+// the same settings.json its setup reads (%APPDATA%\Strata\ on Windows,
+// $XDG_CONFIG_HOME/strata or ~/.config/strata elsewhere). Empty when unset.
+func strataSettingsDataDir() string {
+	var p string
+	if runtime.GOOS == "windows" {
+		base := os.Getenv("APPDATA")
+		if base == "" {
+			home, _ := os.UserHomeDir()
+			base = filepath.Join(home, "AppData", "Roaming")
+		}
+		p = filepath.Join(base, "Strata", "settings.json")
+	} else {
+		base := os.Getenv("XDG_CONFIG_HOME")
+		if base == "" {
+			home, _ := os.UserHomeDir()
+			if home == "" {
+				return ""
+			}
+			base = filepath.Join(home, ".config")
+		}
+		p = filepath.Join(base, "strata", "settings.json")
+	}
+	data, err := os.ReadFile(p)
+	if err != nil {
+		return ""
+	}
+	var s struct {
+		DataDir string `json:"data_dir"`
+	}
+	if json.Unmarshal(data, &s) != nil {
+		return ""
+	}
+	return s.DataDir
+}
+
+// modelsDirs: every place the setup might keep model files, best guess first:
+// the data folder its settings point at, the Strata-data folder next to the
+// tree, then the older per-user locations. Files downloaded under an earlier
+// setting still count, so modelPresent checks all of them.
+func modelsDirs() []string {
+	var cands []string
+	if d := strataSettingsDataDir(); d != "" {
+		cands = append(cands, d)
+	}
+	if sd := strataDir(); sd != "" {
+		cands = append(cands, filepath.Join(filepath.Dir(sd), "Strata-data"), filepath.Join(sd, "data"))
+	}
+	if home, _ := os.UserHomeDir(); home != "" {
 		cands = append(cands,
 			filepath.Join(home, "Strata-data"),
 			filepath.Join(home, ".local", "share", "strata"))
 	}
 	if d := os.Getenv("XDG_DATA_HOME"); d != "" {
-		cands = append([]string{filepath.Join(d, "strata")}, cands...)
+		cands = append(cands, filepath.Join(d, "strata"))
 	}
+	seen := map[string]bool{}
+	var out []string
 	for _, c := range cands {
+		if !seen[c] {
+			seen[c] = true
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// modelsDirGuess: where the setup keeps its models — the data folder its
+// settings point at (where new downloads go), else the first candidate that
+// exists.
+func modelsDirGuess() string {
+	if d := strataSettingsDataDir(); d != "" {
+		return d
+	}
+	for _, c := range modelsDirs() {
 		if fi, err := os.Stat(c); err == nil && fi.IsDir() {
 			return c
 		}
 	}
-	if home != "" {
+	if home, _ := os.UserHomeDir(); home != "" {
 		return home
 	}
 	return "."
@@ -625,7 +686,8 @@ func headTailHash(path string) (string, string) {
 }
 
 // modelPresent: does the setup already have this model's files (so it won't
-// re-download)? Checks the models and packs folders of the likely data dir.
+// re-download)? Checks the models and packs folders of every candidate data
+// dir — files downloaded under an earlier setting still count.
 func modelPresent(quant string) bool {
 	args := setupArgs(quant)
 	name := ""
@@ -637,10 +699,13 @@ func modelPresent(quant string) bool {
 	if name == "" {
 		return false
 	}
-	md := modelsDirGuess()
-	for _, sub := range []string{"models", "packs"} {
-		if ents, err := os.ReadDir(filepath.Join(md, sub, name)); err == nil && len(ents) > 0 {
-			return true
+	for _, md := range modelsDirs() {
+		for _, sub := range []string{"models", "packs"} {
+			for _, n := range []string{name, strings.ToLower(name)} {
+				if ents, err := os.ReadDir(filepath.Join(md, sub, n)); err == nil && len(ents) > 0 {
+					return true
+				}
+			}
 		}
 	}
 	return false
