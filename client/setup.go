@@ -522,6 +522,10 @@ func (m *setupModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.ti.Focus()
 				return m, nil
 			}
+			if m.step == stepDash {
+				openBrowser(siteURL + "/chat/")
+				return m, nil
+			}
 		case "l":
 			if m.step == stepRun {
 				m.showLogs = !m.showLogs

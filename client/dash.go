@@ -1,6 +1,6 @@
 // dash.go — the live full-screen dashboard: service status, RAM/CPU/device
 // stats, network activity. This is the screen you leave open. Keys:
-// [s] start/stop the service, [r] refresh, [q] quit.
+// [s] start/stop the service, [r] refresh, [a] account, [c] chat, [q] quit.
 
 package main
 
@@ -314,6 +314,6 @@ func (m *setupModel) dashView() string {
 	if d.service == "running" {
 		sLabel = "stop service"
 	}
-	b.WriteString("\n" + stKey.Render("  [s] "+sLabel) + "   " + stKey.Render("[r] refresh") + "   " + stKey.Render("[a] account") + "   " + stKey.Render("[q] quit") + "\n")
+	b.WriteString("\n" + stKey.Render("  [s] "+sLabel) + "   " + stKey.Render("[r] refresh") + "   " + stKey.Render("[a] account") + "   " + stKey.Render("[c] chat") + "   " + stKey.Render("[q] quit") + "\n")
 	return b.String()
 }
